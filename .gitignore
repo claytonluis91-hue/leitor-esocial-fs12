@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+.pytest_cache/
+
+# Eventos e relatórios locais do eSocial
+DOCUMENTOS/
+*.xml
+*.zip
+*.xlsx
+*.xlsm
+*.xls

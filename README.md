@@ -14,10 +14,12 @@ O aplicativo abre no navegador e lê os arquivos localmente. Os XMLs e os valore
 
 ## Como apurar
 
-1. Clique em **Ler pasta** para buscar os XMLs e ZIPs na pasta `DOCUMENTOS` e nas subpastas. Você também pode selecionar os arquivos diretamente. Traga o lote com recibos do eSocial e inclua as competências que originaram pagamentos feitos no início do intervalo.
+1. Selecione os arquivos XML ou ZIP na barra lateral e clique em **Ler arquivos**. Traga o lote com recibos do eSocial e inclua as competências que originaram pagamentos feitos no início do intervalo.
 2. Selecione a empresa e o PA. Para declarar **11/2026**, o relatório cobre **11/2025 a 10/2026**. Para **12/2026**, cobre **12/2025 a 11/2026**. Informe a abertura do CNPJ quando for o caso. Uma troca de escritório ou de sistema requer recuperar o histórico dos meses anteriores. No PA de abertura, a folha relevante é a do próprio mês.
 3. Revise a **Cobertura e pendências dos XMLs**. Em **Completar folha e encargos**, preencha a folha manual já revisada onde houver pendências ou histórico do sistema anterior. Informe a **CPP paga** no DAS e/ou DCTFWeb e o **FGTS pago**, agrupados pelo mês dos comprovantes. Digite `0` quando confirmar que o componente teve valor zero no mês.
 4. Baixe o Excel. A aba **PGDAS-D** mostra uma linha por mês e o respectivo valor para transcrição. A aba **Cobertura eSocial** mostra também os meses encontrados fora do intervalo do PA. A soma FS12 fica em branco enquanto houver pendências.
+
+Use **Reiniciar** na barra lateral para limpar os arquivos selecionados e os dados da apuração atual.
 
 ## Critérios de leitura
 

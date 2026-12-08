@@ -54,6 +54,7 @@ class Mes:
     fgts_apurado: Decimal | None = None
     base_previdenciaria: Decimal | None = None
     questoes: set[str] = field(default_factory=set)
+    folha_competencia: Decimal | None = None
 
     @property
     def folha(self):
@@ -77,6 +78,7 @@ class Linha:
     fgts: Decimal | None
     status: str
     origem_folha: str
+    folha_competencia: Decimal | None = None
 
     @property
     def total(self):
@@ -89,7 +91,8 @@ def fechar_linha(dados, abertura, edicao):
     if abertura and dados.mes < abertura:
         if dados.tem_xml:
             return Linha(dados, None, None, None, 'Revise a abertura do CNPJ', '')
-        return Linha(dados, ZERO, ZERO, ZERO, 'Anterior à abertura', 'Abertura do CNPJ')
+        return Linha(dados, ZERO, ZERO, ZERO, 'Anterior à abertura', 'Abertura do CNPJ',
+                     folha_competencia=ZERO)
     folha = edicao.get('folha')
     origem = 'Informação manual' if folha is not None else ''
     if folha is None and dados.folha_verificavel:
@@ -101,7 +104,8 @@ def fechar_linha(dados, abertura, edicao):
         status = 'Revisar folha' if dados.tem_xml or dados.questoes else 'Sem cobertura de folha'
     elif None in (cpp, fgts):
         status = 'Faltam encargos pagos'
-    return Linha(dados, folha, cpp, fgts, status, origem)
+    return Linha(dados, folha, cpp, fgts, status, origem,
+                 folha_competencia=dados.folha_competencia)
 
 
 def chave_rubrica(no):
@@ -332,6 +336,8 @@ def consolidar(eventos, empresa):
         for ev, normal, decimo, _, problemas in opcoes:
             linha = mes(ev.mes)
             linha.questoes.update(problemas)
+            if len(opcoes) == 1 and ev.recibo and not problemas:
+                linha.folha_competencia = (linha.folha_competencia or ZERO) + normal + decimo
             if decimo or len(ev.periodo) == 4:
                 if not ev.recibo:
                     linha.questoes.add('Há demonstrativos de 13º sem recibo de aceitação.')

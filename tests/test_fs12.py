@@ -37,6 +37,9 @@ class FolhaTest(unittest.TestCase):
         self.assertEqual(meses['2025-10'].decimo, Decimal('100'))
         self.assertEqual(meses['2025-10'].remuneracao, Decimal('0'))
         self.assertEqual(meses['2025-11'].remuneracao, Decimal('300'))
+        linhas = {linha.dados.mes: linha for linha in linhas_relatorio(meses, '2025-12')}
+        self.assertEqual(linhas['2025-10'].folha_competencia, Decimal('400'))
+        self.assertIsNone(linhas['2025-11'].folha_competencia)
 
     def test_relatorio_preserva_lacunas_e_aceita_zero_conferido(self):
         linhas = linhas_relatorio({}, '2026-11', '2026-09', {

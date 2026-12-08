@@ -15,6 +15,10 @@ COL_FGTS = 'FGTS pago'
 COL_PGDAS = 'Folha a informar no PGDAS-D'
 COL_STATUS = 'Situação'
 COL_ORIGEM = 'Origem da folha'
+COL_COMPETENCIA = 'Folha calculada por competência'
+NOTA_COMPETENCIA = ('Comparativo por competência: soma da folha e do 13º dos demonstrativos '
+                    'com recibo e rubricas verificáveis. Pode ser parcial se faltarem XMLs. '
+                    'A coluna em branco indica ausência de base verificável.')
 
 
 def brl(numero):
@@ -28,6 +32,7 @@ def registro_preenchimento(linha):
         COL_MES: exibicao(linha.dados.mes), COL_FOLHA: linha.folha,
         COL_CPP: linha.cpp, COL_FGTS: linha.fgts, COL_PGDAS: linha.total,
         COL_STATUS: linha.status, COL_ORIGEM: linha.origem_folha,
+        COL_COMPETENCIA: linha.folha_competencia,
     }
 
 
@@ -70,6 +75,7 @@ def exportar_xlsx(empresa, pa, linhas, meses, avisos=(), abertura=''):
         ('Mês de abertura', exibicao(abertura) if abertura else 'Não informado.'),
         ('Meses com pendências', pendentes),
         ('Folha de salários', 'Base bruta previdenciária vinculada ao mês do pagamento pelo S-1210. O 13º entra no mês de incidência.'),
+        (COL_COMPETENCIA, NOTA_COMPETENCIA),
         ('CPP paga', 'Use a parcela patronal paga no DAS e/ou na DCTFWeb, conforme os comprovantes do mês.'),
         ('FGTS pago', 'Use os recolhimentos do mês, conforme as guias e os comprovantes. O FGTS apurado no S-5013 serve para conferência.'),
         ('Campos em branco', 'Indicam falta de cobertura ou de valores conferidos. O subtotal reúne os meses completos.'),
@@ -90,8 +96,8 @@ def exportar_xlsx(empresa, pa, linhas, meses, avisos=(), abertura=''):
         pgdas = livro.add_worksheet('PGDAS-D')
         pgdas.set_tab_color('#147D75')
         registros = [registro_preenchimento(linha) for linha in linhas]
-        escrever_tabela(pgdas, registros, (21, 18, 16, 16, 28, 34, 24),
-                        {COL_FOLHA, COL_CPP, COL_FGTS, COL_PGDAS}, formatos)
+        escrever_tabela(pgdas, registros, (21, 18, 16, 16, 28, 34, 24, 28),
+                        {COL_FOLHA, COL_CPP, COL_FGTS, COL_PGDAS, COL_COMPETENCIA}, formatos)
         numero = len(linhas) + 1
         pgdas.write(numero, 0, rotulo, formatos['total'])
         pgdas.write(numero, 4, total, formatos['total'])

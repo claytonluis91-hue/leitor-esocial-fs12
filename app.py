@@ -1,73 +1,42 @@
 """Interface local do Leitor de eSocial para a FS12."""
 
 from datetime import date, timedelta
-from pathlib import Path
-import os
 
 import pandas as pd
 import streamlit as st
 
-from esocial import TAMANHO_LOTE, exibicao, importar
+from esocial import exibicao, importar
 from fs12 import VALORES_EDITAVEIS, ZERO, consolidar, dinheiro, linhas_relatorio
 from relatorio import (
-    COL_CPP, COL_FGTS, COL_FOLHA, COL_MES, COL_ORIGEM, COL_PGDAS, COL_STATUS,
+    COL_COMPETENCIA, COL_CPP, COL_FGTS, COL_FOLHA, COL_MES, COL_ORIGEM, COL_PGDAS, COL_STATUS,
+    NOTA_COMPETENCIA,
     brl, exportar_xlsx, registro_esocial, registro_preenchimento,
 )
 
 
-PASTA_PADRAO = Path.home() / 'Documents' / 'PROGRAMAS PYTHON' / 'FATOR R - FS12' / 'DOCUMENTOS'
 MANUAL = ('https://www8.receita.fazenda.gov.br/simplesnacional/arquivos/manual/'
           'Manual_PGDAS-D_2018_v4.pdf#page=74')
 FUSO_LOCAL = 'America/Sao_Paulo'
 
 
-def ler_pasta(pasta):
-    raiz = Path(pasta.strip().strip('"')).expanduser()
-    if not pasta.strip() or not raiz.is_dir():
-        raise ValueError('A pasta informada não existe ou não pode ser aberta.')
-    avisos = []
-
-    def arquivos():
-        for diretorio, _, nomes in os.walk(raiz, onerror=lambda erro: avisos.append(
-            f'Não foi possível ler a pasta {Path(erro.filename).name}.')):
-            for nome in sorted(nomes):
-                caminho = Path(diretorio) / nome
-                if caminho.suffix.lower() not in {'.zip', '.xml'}:
-                    continue
-                try:
-                    if caminho.stat().st_size > TAMANHO_LOTE:
-                        avisos.append(f'Arquivo acima do limite de importação: {nome}.')
-                        continue
-                    yield nome, caminho.read_bytes()
-                except OSError:
-                    avisos.append(f'Não foi possível ler {nome}.')
-
-    lote = importar(arquivos())
-    lote.avisos.extend(avisos)
-    return lote
+def reiniciar_apuracao():
+    versao_upload = st.session_state.get('versao_upload', 0)
+    st.session_state.clear()
+    st.session_state.versao_upload = versao_upload + 1
 
 
 def escolher_importacao():
     with st.sidebar:
         st.header('Importação')
-        metodo = st.radio('Origem dos arquivos', ['Pasta local', 'Selecionar arquivos'])
-        if metodo == 'Pasta local':
-            pasta = st.text_input('Pasta com os eventos', value=str(PASTA_PADRAO),
-                                  help='A busca inclui as subpastas.')
-            if st.button('Ler pasta', width='stretch', type='primary'):
-                try:
-                    with st.spinner('Lendo os eventos da pasta…'):
-                        st.session_state.lote = ler_pasta(pasta)
-                except (OSError, ValueError) as erro:
-                    st.session_state.pop('lote', None)
-                    st.error(str(erro))
-        else:
-            arquivos = st.file_uploader('Arquivos do eSocial', type=['zip', 'xml'],
-                                        accept_multiple_files=True)
-            if st.button('Ler arquivos', disabled=not arquivos, width='stretch', type='primary'):
-                with st.spinner('Lendo os arquivos selecionados…'):
-                    st.session_state.lote = importar((arquivo.name, arquivo.getvalue())
-                                                       for arquivo in arquivos)
+        versao_upload = st.session_state.get('versao_upload', 0)
+        arquivos = st.file_uploader('Arquivos do eSocial', type=['zip', 'xml'],
+                                    accept_multiple_files=True, key=f'arquivos_{versao_upload}')
+        if st.button('Ler arquivos', disabled=not arquivos, width='stretch', type='primary'):
+            with st.spinner('Lendo os arquivos selecionados…'):
+                st.session_state.lote = importar((arquivo.name, arquivo.getvalue())
+                                                   for arquivo in arquivos)
+        st.button('Reiniciar', on_click=reiniciar_apuracao, width='stretch',
+                  help='Limpa os arquivos selecionados e os dados da apuração atual.')
         return st.session_state.get('lote')
 
 
@@ -135,10 +104,12 @@ def mostrar_relatorio(lote, empresa, pa, abertura):
     st.caption('Campos em branco aguardam conferência. Use a coluna de valores a informar após revisar as pendências.')
     registros = [registro_preenchimento(linha) for linha in linhas]
     for registro in registros:
-        for coluna in (COL_FOLHA, COL_CPP, COL_FGTS, COL_PGDAS):
+        for coluna in (COL_FOLHA, COL_CPP, COL_FGTS, COL_PGDAS, COL_COMPETENCIA):
             registro[coluna] = brl(registro[coluna])
     st.dataframe(pd.DataFrame(registros), hide_index=True, width='stretch',
-                 column_order=[COL_MES, COL_PGDAS, COL_STATUS, COL_FOLHA, COL_CPP, COL_FGTS, COL_ORIGEM])
+                 column_order=[COL_MES, COL_PGDAS, COL_STATUS, COL_FOLHA, COL_COMPETENCIA,
+                               COL_CPP, COL_FGTS, COL_ORIGEM],
+                 column_config={COL_COMPETENCIA: st.column_config.TextColumn(help=NOTA_COMPETENCIA)})
     if pendentes:
         st.caption(f'Subtotal dos meses completos · {brl(subtotal)}')
     st.download_button('Baixar relatório Excel', exportar_xlsx(empresa, pa, linhas, meses, avisos, abertura),
@@ -165,7 +136,7 @@ def main():
     st.write('Folha de salários e encargos para o PGDAS-D')
     lote = escolher_importacao()
     if lote is None:
-        st.info('Carregue uma pasta ou selecione os arquivos ZIP e XML baixados do eSocial.')
+        st.info('Selecione os arquivos ZIP ou XML baixados do eSocial e clique em Ler arquivos.')
         return
     for aviso in lote.avisos:
         st.warning(aviso)
